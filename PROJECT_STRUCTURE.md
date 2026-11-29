@@ -1,5 +1,7 @@
 PROJECT_STRUCTURE.md
 AGENTS.md
+README.md
+.gitignore
 application
     app
         index.html
@@ -10,6 +12,7 @@ infrastructure
         inventory.ini
         k3s.yaml
     terraform
+        .terraform.lock.hcl
         main.tf
         outputs.tf
         variables.tf

@@ -70,9 +70,9 @@ jobs:
             body=$(printf '%s' "$key" | sed -E 's/-----(BEGIN|END) [A-Z ]+-----//g' | tr -d ' \t')
             key=$(printf '%s\n%s\n%s' "$header" "$(printf '%s' "$body" | fold -w 64)" "$footer")
           fi
-          printf '%s\n' "$key" > ~/.ssh/reminder.pem
-          chmod 600 ~/.ssh/reminder.pem
-          ssh-keygen -y -f ~/.ssh/reminder.pem > /dev/null || {
+          printf '%s\n' "$key" > ~/.ssh/reminderapp.pem
+          chmod 600 ~/.ssh/reminderapp.pem
+          ssh-keygen -y -f ~/.ssh/reminderapp.pem > /dev/null || {
             echo "SSH_PRIVATE_KEY secret is not a valid private key" >&2
             exit 1
           }
