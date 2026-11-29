@@ -22,3 +22,5 @@ infrastructure
         pipeline.yaml
         terraformpipeline.yaml
         ansiblepipeline.yaml
+        build_push_helmupdate.yaml
+        build_and_push.yaml
