@@ -20,7 +20,7 @@ Do not add `push` triggers to the reusable workflows, or stages will run twice.
 - Playbooks must stay idempotent. Use `no_log: true` for tasks touching the ArgoCD admin secret (Actions logs may be public).
 
 ## GitHub Actions secrets
-`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `TF_STATE_BUCKET`, `TF_KEY_NAME`, `SSH_PRIVATE_KEY` (full `.pem` contents for the key pair in `TF_KEY_NAME`), `DEPLOY_REPO_TOKEN` (PAT with contents write on `basantashrestha/reminder-deploy`). GHCR login uses the built-in `GITHUB_TOKEN`.
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `TF_STATE_BUCKET`, `TF_KEY_NAME`, `SSH_PRIVATE_KEY` (full `.pem` contents for the key pair in `TF_KEY_NAME`), `DEPLOY_REPO_TOKEN` (PAT with contents write on `basantashrestha/reminder-deploy`). GHCR login uses the optional `GHCR_TOKEN` (classic PAT with `write:packages`, needed when the existing GHCR package does not grant this repo write access) and falls back to the built-in `GITHUB_TOKEN`.
 
 ## Known limits
 - SSH (port 22) is open to `0.0.0.0/0` by default (`allowed_ssh_cidrs`). Only ports 22, 80, 443 are open, so ArgoCD is reached through an SSH tunnel and `kubectl port-forward`.
