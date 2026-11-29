@@ -23,6 +23,6 @@ Do not add `push` triggers to the reusable workflows, or stages will run twice.
 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `TF_STATE_BUCKET`, `TF_KEY_NAME`, `SSH_PRIVATE_KEY` (full `.pem` contents for the key pair in `TF_KEY_NAME`), `DEPLOY_REPO_TOKEN` (PAT with contents write on `basantashrestha/reminder-deploy`). GHCR login uses the optional `GHCR_TOKEN` (classic PAT with `write:packages`, needed when the existing GHCR package does not grant this repo write access) and falls back to the built-in `GITHUB_TOKEN`.
 
 ## Known limits
-- SSH (port 22) is open to `0.0.0.0/0` by default (`allowed_ssh_cidrs`). Only ports 22, 80, 443 are open, so ArgoCD is reached through an SSH tunnel and `kubectl port-forward`.
+- SSH (port 22) is open to `0.0.0.0/0` by default (`allowed_ssh_cidrs`). Only ports 22, 80, 443, 8080 are open, so ArgoCD is reached through an SSH tunnel and `kubectl port-forward`.
 - Apply runs on every push to any branch.
 - The GHCR package must be public (or the cluster needs an imagePullSecret) for k3s to pull the image.
