@@ -1,0 +1,29 @@
+---
+- name: Install ArgoCD
+  hosts: k3s
+  become: true
+  vars:
+    argocd_namespace: argocd
+    argocd_manifest: https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+  tasks:
+    - name: Create the argocd namespace
+      ansible.builtin.shell: k3s kubectl create namespace {{ argocd_namespace }} --dry-run=client -o yaml | k3s kubectl apply -f -
+      register: namespace_result
+      changed_when: "'created' in namespace_result.stdout"
+
+    - name: Install ArgoCD manifests
+      ansible.builtin.command: k3s kubectl apply --server-side --force-conflicts -n {{ argocd_namespace }} -f {{ argocd_manifest }}
+      changed_when: false
+
+    - name: Wait for argocd-server to be available
+      ansible.builtin.command: k3s kubectl rollout status deployment/argocd-server -n {{ argocd_namespace }} --timeout=300s
+      changed_when: false
+
+    - name: Wait for the initial admin secret
+      ansible.builtin.command: k3s kubectl get secret argocd-initial-admin-secret -n {{ argocd_namespace }}
+      register: admin_secret
+      retries: 12
+      delay: 5
+      until: admin_secret.rc == 0
+      changed_when: false
+      no_log: true

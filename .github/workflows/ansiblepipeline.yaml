@@ -1,0 +1,75 @@
+name: Ansible
+
+on:
+  workflow_run:
+    workflows: ["Terraform"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ansible
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  TF_VAR_key_name: ${{ secrets.TF_KEY_NAME }}
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  ANSIBLE_HOST_KEY_CHECKING: "False"
+
+jobs:
+  ansible:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.10"
+          terraform_wrapper: false
+
+      - name: Get public IP from Terraform state
+        working-directory: infrastructure/terraform
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
+            -backend-config="key=reminder/terraform.tfstate" \
+            -backend-config="region=${AWS_REGION}" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+          IP=$(terraform output -raw public_ip)
+          if [ -z "$IP" ]; then
+            echo "No public_ip in Terraform state; is the instance provisioned?" >&2
+            exit 1
+          fi
+          echo "K3S_HOST=$IP" >> "$GITHUB_ENV"
+          echo "Instance public IP: $IP"
+
+      - name: Install Ansible
+        run: python3 -m pip install --user ansible-core
+
+      - name: Configure SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/reminder.pem
+          chmod 600 ~/.ssh/reminder.pem
+
+      - name: Install k3s
+        working-directory: infrastructure/ansible
+        run: ansible-playbook -i inventory.ini k3s.yaml
+
+      - name: Install ArgoCD
+        working-directory: infrastructure/ansible
+        run: ansible-playbook -i inventory.ini argocd.yaml
