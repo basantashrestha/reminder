@@ -1,11 +1,7 @@
 name: Build and Push
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - application/**
-      - .github/workflows/build_and_push.yaml
+  workflow_call:
   workflow_dispatch:
 
 permissions:

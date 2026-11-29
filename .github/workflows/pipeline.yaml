@@ -22,3 +22,11 @@ jobs:
     secrets: inherit
     with:
       public_ip: ${{ needs.terraform.outputs.public_ip }}
+
+  build_and_push:
+    needs: ansible
+    uses: ./.github/workflows/build_and_push.yaml
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: write
