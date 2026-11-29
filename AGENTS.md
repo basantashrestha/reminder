@@ -3,9 +3,12 @@
 Reminder app delivered on a single AWS EC2 instance running k3s and ArgoCD. See [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) for the file tree.
 
 ## Flow
-1. `terraformpipeline.yaml` (workflow name `Terraform`) runs on every push: fmt, init, validate, plan, apply. Provisions an Ubuntu 24.04 EC2 instance and security group in `ap-south-1`.
-2. `ansiblepipeline.yaml` (workflow name `Ansible`) runs when `Terraform` succeeds, or manually. It reads `public_ip` from Terraform state, exports it as `K3S_HOST`, then runs `k3s.yaml` and `argocd.yaml`.
-3. `pipeline.yaml` (app build/deploy) and the `application/` files are not implemented yet.
+`pipeline.yaml` (workflow name `Pipeline`) is the single entry point. It runs on every push and manually, and chains reusable workflows with `needs:`.
+1. `terraformpipeline.yaml` (`workflow_call` + `workflow_dispatch`): fmt, init, validate, plan, apply. Provisions an Ubuntu 24.04 EC2 instance and security group in `ap-south-1` and returns `public_ip` as a workflow output.
+2. `ansiblepipeline.yaml` (`workflow_call` + `workflow_dispatch`): receives `public_ip` from the Terraform job, exports it as `K3S_HOST`, then runs `k3s.yaml` and `argocd.yaml`. When run manually with an empty `public_ip` input it reads the IP from Terraform state instead.
+3. The app build/deploy stage and the `application/` files are not implemented yet; add it as another job in `pipeline.yaml` that `needs: ansible`.
+
+Do not add `push` triggers to the reusable workflows, or stages will run twice.
 
 ## Conventions
 - Workflow files use the `.yaml` extension.

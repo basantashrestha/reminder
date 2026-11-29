@@ -1,7 +1,12 @@
 name: Terraform
 
 on:
-  push:
+  workflow_call:
+    outputs:
+      public_ip:
+        description: Public IP of the provisioned EC2 instance
+        value: ${{ jobs.terraform.outputs.public_ip }}
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,6 +26,8 @@ env:
 jobs:
   terraform:
     runs-on: ubuntu-latest
+    outputs:
+      public_ip: ${{ steps.output.outputs.public_ip }}
     defaults:
       run:
         working-directory: infrastructure/terraform
@@ -32,6 +39,7 @@ jobs:
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "~> 1.10"
+          terraform_wrapper: false
 
       - name: Terraform fmt
         run: terraform fmt -check -recursive
@@ -53,3 +61,14 @@ jobs:
 
       - name: Terraform apply
         run: terraform apply -auto-approve tfplan
+
+      - name: Export public IP
+        id: output
+        run: |
+          IP=$(terraform output -raw public_ip)
+          if [ -z "$IP" ]; then
+            echo "No public_ip in Terraform state" >&2
+            exit 1
+          fi
+          echo "public_ip=$IP" >> "$GITHUB_OUTPUT"
+          echo "Instance public IP: $IP"

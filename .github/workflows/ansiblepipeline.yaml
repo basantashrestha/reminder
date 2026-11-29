@@ -1,10 +1,20 @@
 name: Ansible
 
 on:
-  workflow_run:
-    workflows: ["Terraform"]
-    types: [completed]
+  workflow_call:
+    inputs:
+      public_ip:
+        description: Instance public IP; looked up from Terraform state when empty
+        type: string
+        required: false
+        default: ""
   workflow_dispatch:
+    inputs:
+      public_ip:
+        description: Instance public IP; looked up from Terraform state when empty
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -24,32 +34,35 @@ env:
 
 jobs:
   ansible:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Terraform
+        if: inputs.public_ip == ''
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "~> 1.10"
           terraform_wrapper: false
 
-      - name: Get public IP from Terraform state
-        working-directory: infrastructure/terraform
+      - name: Resolve instance public IP
+        env:
+          INPUT_IP: ${{ inputs.public_ip }}
         run: |
-          terraform init \
-            -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
-            -backend-config="key=reminder/terraform.tfstate" \
-            -backend-config="region=${AWS_REGION}" \
-            -backend-config="encrypt=true" \
-            -backend-config="use_lockfile=true"
-          IP=$(terraform output -raw public_ip)
+          IP="$INPUT_IP"
           if [ -z "$IP" ]; then
-            echo "No public_ip in Terraform state; is the instance provisioned?" >&2
+            cd infrastructure/terraform
+            terraform init \
+              -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
+              -backend-config="key=reminder/terraform.tfstate" \
+              -backend-config="region=${AWS_REGION}" \
+              -backend-config="encrypt=true" \
+              -backend-config="use_lockfile=true"
+            IP=$(terraform output -raw public_ip)
+          fi
+          if [ -z "$IP" ]; then
+            echo "No public IP available; is the instance provisioned?" >&2
             exit 1
           fi
           echo "K3S_HOST=$IP" >> "$GITHUB_ENV"

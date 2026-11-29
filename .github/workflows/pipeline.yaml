@@ -1,0 +1,24 @@
+name: Pipeline
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    uses: ./.github/workflows/terraformpipeline.yaml
+    secrets: inherit
+
+  ansible:
+    needs: terraform
+    uses: ./.github/workflows/ansiblepipeline.yaml
+    secrets: inherit
+    with:
+      public_ip: ${{ needs.terraform.outputs.public_ip }}
