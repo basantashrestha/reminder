@@ -5,6 +5,7 @@
   vars:
     argocd_namespace: argocd
     argocd_manifest: https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+    app_manifest: https://raw.githubusercontent.com/basantashrestha/reminder-deploy/main/argo/application.yaml
   tasks:
     - name: Create the argocd namespace
       ansible.builtin.shell: k3s kubectl create namespace {{ argocd_namespace }} --dry-run=client -o yaml | k3s kubectl apply -f -
@@ -27,3 +28,8 @@
       until: admin_secret.rc == 0
       changed_when: false
       no_log: true
+
+    - name: Apply the reminder ArgoCD Application
+      ansible.builtin.command: k3s kubectl apply -n {{ argocd_namespace }} -f {{ app_manifest }}
+      register: app_result
+      changed_when: "'created' in app_result.stdout or 'configured' in app_result.stdout"
